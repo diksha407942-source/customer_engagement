@@ -50,6 +50,85 @@ df_clean = df.copy()
 
 st.sidebar.success(f"Dataset loaded: {len(df_clean):,} rows")
 
+
+# ---------------- CUSTOMER FILTERS ----------------
+
+st.sidebar.header("🔎 Customer Filters")
+
+# Geography filter
+geography_options = sorted(df_clean["Geography"].dropna().unique())
+
+selected_geography = st.sidebar.multiselect(
+    "Select Geography",
+    geography_options,
+    default=geography_options
+)
+
+# Gender filter
+gender_options = sorted(df_clean["Gender"].dropna().unique())
+
+selected_gender = st.sidebar.multiselect(
+    "Select Gender",
+    gender_options,
+    default=gender_options
+)
+
+# Age filter
+age_range = st.sidebar.slider(
+    "Select Age Range",
+    int(df_clean["Age"].min()),
+    int(df_clean["Age"].max()),
+    (int(df_clean["Age"].min()), int(df_clean["Age"].max()))
+)
+
+# Product filter
+product_options = sorted(df_clean["NumOfProducts"].dropna().unique())
+
+selected_products = st.sidebar.multiselect(
+    "Number of Products",
+    product_options,
+    default=product_options
+)
+
+# Engagement filter
+engagement = st.sidebar.selectbox(
+    "Engagement Status",
+    ["All", "Active", "Inactive"]
+)
+
+# Churn filter
+customer_status = st.sidebar.selectbox(
+    "Customer Status",
+    ["All", "Retained", "Exited"]
+)
+
+# Apply filters
+filtered_df = df_clean[
+    (df_clean["Geography"].isin(selected_geography)) &
+    (df_clean["Gender"].isin(selected_gender)) &
+    (df_clean["Age"].between(age_range[0], age_range[1])) &
+    (df_clean["NumOfProducts"].isin(selected_products))
+].copy()
+
+if engagement == "Active":
+    filtered_df = filtered_df[filtered_df["IsActiveMember"] == 1]
+elif engagement == "Inactive":
+    filtered_df = filtered_df[filtered_df["IsActiveMember"] == 0]
+
+if customer_status == "Retained":
+    filtered_df = filtered_df[filtered_df["Exited"] == 0]
+elif customer_status == "Exited":
+    filtered_df = filtered_df[filtered_df["Exited"] == 1]
+
+df_clean = filtered_df
+
+st.sidebar.metric("Filtered Customers", len(df_clean))
+
+if df_clean.empty:
+    st.warning("No customers found. Please change your filters.")
+    st.stop()
+
+
 # -------------------- Dataset overview --------------------
 st.header("1. Dataset Overview")
 c1, c2, c3, c4 = st.columns(4)
